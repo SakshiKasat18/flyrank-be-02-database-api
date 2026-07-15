@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# SQLite database
+tasks.db
+
+# Environment variables
+.env
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
