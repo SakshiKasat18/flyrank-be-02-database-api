@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
+from typing import Optional
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 from database import get_connection, init_db
 
@@ -11,6 +13,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="To-Do API (SQLite)", version="0.2.0", lifespan=lifespan)
+
+
+class TaskCreate(BaseModel):
+    title: Optional[str] = None
 
 
 def row_to_task(row) -> dict:
@@ -61,3 +67,17 @@ def get_task(task_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail=f"Task with id {task_id} not found")
     return row_to_task(row)
+
+
+@app.post("/tasks", status_code=201)
+def create_task(payload: TaskCreate):
+    if not payload.title or not payload.title.strip():
+        raise HTTPException(status_code=400, detail="Title is required and cannot be empty")
+    title = payload.title.strip()
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (title, False))
+    conn.commit()
+    new_id = cursor.lastrowid
+    conn.close()
+    return {"id": new_id, "title": title, "done": False}
